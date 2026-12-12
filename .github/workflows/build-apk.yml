@@ -41,7 +41,10 @@ jobs:
       - name: Fetch fonts (Geist, Fraunces, Instrument Serif)
         # Fonts are gitignored, so they are downloaded fresh from the
         # google/fonts repo (OFL-licensed) and named exactly as Type.kt expects.
-        # -g disables curl's URL globbing, so the [wght]/[SOFT,...] brackets work.
+        # -g disables curl's URL globbing so the [wght]/[SOFT,...] brackets work.
+        # Geist keeps --update-name-table (verified). Fraunces must NOT use it:
+        # its STAT table has no axis value for wght=500, so the name-table
+        # update fails with "Cannot find Axis Values {'wght': 500.0}".
         run: |
           pip install --quiet fonttools
           set -euo pipefail
@@ -51,14 +54,26 @@ jobs:
           curl -gfsSL -o /tmp/Geist.ttf "$RAW/geist/Geist[wght].ttf"
           curl -gfsSL -o /tmp/Fraunces.ttf "$RAW/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf"
           curl -gfsSL -o "$DEST/instrument_serif_regular.ttf" "$RAW/instrumentserif/InstrumentSerif-Regular.ttf"
+
           for pair in regular:400 medium:500 semibold:600 bold:700; do
             name=${pair%%:*}; w=${pair##*:}
             fonttools varLib.instancer /tmp/Geist.ttf wght=$w -o "$DEST/geist_$name.ttf" --update-name-table
           done
           for pair in regular:400 medium:500 semibold:600; do
             name=${pair%%:*}; w=${pair##*:}
-            fonttools varLib.instancer /tmp/Fraunces.ttf SOFT=0 WONK=0 opsz=72 wght=$w -o "$DEST/fraunces_$name.ttf" --update-name-table
+            fonttools varLib.instancer /tmp/Fraunces.ttf SOFT=0 WONK=0 opsz=72 wght=$w -o "$DEST/fraunces_$name.ttf"
           done
+
+          # Fail the step here, not later in Gradle, if any output is still variable.
+          python3 -c "
+          import glob, sys
+          from fontTools.ttLib import TTFont
+          files = sorted(glob.glob('$DEST/*.ttf'))
+          assert len(files) == 8, f'expected 8 font files, got {len(files)}'
+          for f in files:
+              assert 'fvar' not in TTFont(f), f + ' is still a variable font'
+          print('Font check passed:', len(files), 'static fonts')
+          "
           ls -la "$DEST"
 
       - name: Build debug APK
