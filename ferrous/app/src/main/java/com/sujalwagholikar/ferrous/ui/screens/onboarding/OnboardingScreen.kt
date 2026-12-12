@@ -225,9 +225,10 @@ private fun ArtistStep(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else if (artistsByGenre.values.flatten().distinctBy { it.id }.isEmpty()) {
-            Box(
+            Column(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
                 Text(
                     text = "Artist suggestions aren't available right now. You can still start listening — your genre choices will be saved.",
