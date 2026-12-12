@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 enum class OnboardingStep { NAME, GENRES, ARTISTS, DONE }
 
@@ -82,13 +85,22 @@ class OnboardingViewModel : ViewModel() {
         loadArtistsForSelectedGenres()
     }
 
+    fun retryArtistLoading() {
+        if (_uiState.value.selectedGenres.isEmpty() || _uiState.value.isLoadingArtists) return
+        _uiState.update { it.copy(isLoadingArtists = true, errorMessage = null) }
+        loadArtistsForSelectedGenres()
+    }
+
     private fun loadArtistsForSelectedGenres() {
         viewModelScope.launch {
-            val results = mutableMapOf<String, List<OnboardingArtist>>()
-            for (genre in _uiState.value.selectedGenres) {
-                runCatching { PythonBridge.getOnboardingGenreArtists(genre, limit = 10) }
-                    .onSuccess { results[genre] = it }
-                    .onFailure { results[genre] = emptyList() } // one genre failing shouldn't block the others
+            val results = coroutineScope {
+                _uiState.value.selectedGenres.toList().map { genre ->
+                    async {
+                        genre to runCatching {
+                            PythonBridge.getOnboardingGenreArtists(genre, limit = 10)
+                        }.getOrDefault(emptyList())
+                    }
+                }.awaitAll().toMap()
             }
             _uiState.update { it.copy(artistsByGenre = results, isLoadingArtists = false) }
         }
@@ -104,10 +116,6 @@ class OnboardingViewModel : ViewModel() {
 
     fun finishOnboarding(onComplete: () -> Unit) {
         val state = _uiState.value
-        if (state.selectedArtistIds.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Pick at least a few artists you like") }
-            return
-        }
         _uiState.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
             runCatching {
