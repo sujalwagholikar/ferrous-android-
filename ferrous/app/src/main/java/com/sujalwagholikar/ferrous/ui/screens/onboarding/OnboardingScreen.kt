@@ -75,6 +75,7 @@ fun OnboardingScreen(
                         error = state.errorMessage,
                         onToggleArtist = viewModel::toggleArtist,
                         onFinish = { viewModel.finishOnboarding(onComplete) },
+                        onRetryArtistLoading = viewModel::retryArtistLoading,
                     )
                     OnboardingStep.DONE -> { /* onComplete() navigates away before this renders */ }
                 }
@@ -204,6 +205,7 @@ private fun ArtistStep(
     error: String?,
     onToggleArtist: (String) -> Unit,
     onFinish: () -> Unit,
+    onRetryArtistLoading: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Text(
@@ -232,6 +234,9 @@ private fun ArtistStep(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(onClick = onRetryArtistLoading) {
+                    Text("Try loading artists again")
+                }
             }
         } else {
             LazyVerticalGrid(
