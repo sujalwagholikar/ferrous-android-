@@ -47,6 +47,9 @@ _db: Database | None = None
 _metadata: MetadataSource | None = None
 _resolver: StreamResolver | None = None
 _session_id: str = str(uuid.uuid4())
+# Keep successfully fetched genre playlists in memory so cold-start
+# recommendations don't repeatedly scrape the same public playlist.
+_genre_seed_cache: dict[str, list[Track]] = {}
 
 
 def _database() -> Database:
@@ -446,15 +449,40 @@ def _recent_play_log(db: Database, limit: int = 100) -> list[tuple[str, str, flo
 
 
 def _seed_to_track_ids(seed: TasteSeed, db: Database) -> list[str]:
-    """Resolve onboarding artist picks to a handful of their top tracks."""
+    """Resolve optional artist picks and selected genres into cold-start tracks."""
     track_ids: list[str] = []
+
+    # Genres remain useful even when the user skips the optional artist step.
+    try:
+        from .onboarding_sources import GENRE_SEED_PLAYLISTS
+
+        for genre in seed.selected_genres:
+            try:
+                tracks = _genre_seed_cache.get(genre)
+                if tracks is None:
+                    playlist_id = GENRE_SEED_PLAYLISTS.get(genre)
+                    if not playlist_id:
+                        continue
+                    tracks = _metadata_source().get_playlist_tracks(playlist_id)
+                    if tracks:
+                        _genre_seed_cache[genre] = tracks
+                for track in tracks[:12]:
+                    db.upsert_track(track)
+                    track_ids.append(track.id)
+            except Exception:  # noqa: BLE001
+                logger.exception("Failed to resolve genre seed tracks for %s", genre)
+                continue
+    except Exception:  # noqa: BLE001
+        logger.exception("Failed to load genre seed playlist mapping")
+
     for artist_id in seed.selected_artist_ids:
         try:
             top_tracks = _metadata_source().get_artist_top_tracks(artist_id, limit=3)
-            for t in top_tracks:
-                db.upsert_track(t)
-                track_ids.append(t.id)
+            for track in top_tracks:
+                db.upsert_track(track)
+                track_ids.append(track.id)
         except Exception:  # noqa: BLE001
             logger.exception("Failed to resolve seed tracks for artist %s", artist_id)
             continue
-    return track_ids
+
+    return list(dict.fromkeys(track_ids))
