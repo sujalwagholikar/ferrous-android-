@@ -1,0 +1,30 @@
+# Android / Gradle
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# Chaquopy downloads a full Python distribution per ABI on first sync —
+# large, regenerable, never commit it.
+app/build/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Font binaries — see docs/FONTS.md for sourcing; not committed because
+# they're large binaries better fetched fresh than tracked in git.
+app/src/main/res/font/*.ttf
+
+# Keystore — never commit signing keys
+*.jks
+*.keystore

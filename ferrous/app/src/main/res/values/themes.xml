@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base app theme. Compose draws almost everything; this mainly
+         controls the Activity's window background before Compose takes
+         over, and status/navigation bar behavior. -->
+    <style name="Theme.Ferrous" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ferrous_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Splash-specific theme: solid background matching feanimation.svg's
+         own #111215 exactly, applied ONLY to MainActivity's window before
+         the WebView (holding the SVG) finishes its first frame, so there's
+         no flash of a different color between process start and the
+         animation appearing. -->
+    <style name="Theme.Ferrous.Splash" parent="Theme.Ferrous">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+</resources>

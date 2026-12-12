@@ -1,0 +1,72 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # The Android project lives in the ferrous/ subfolder of this repo.
+    working-directory: ferrous
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Python (for font instancing)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch fonts (Geist, Fraunces, Instrument Serif)
+        # Fonts are gitignored, so they are downloaded fresh from the
+        # google/fonts repo (OFL-licensed) and named exactly as Type.kt expects.
+        run: |
+          pip install --quiet fonttools
+          set -euo pipefail
+          DEST=app/src/main/res/font
+          mkdir -p "$DEST"
+          RAW=https://raw.githubusercontent.com/google/fonts/main/ofl
+          curl -fsSL -o /tmp/Geist.ttf "$RAW/geist/Geist[wght].ttf"
+          curl -fsSL -o /tmp/Fraunces.ttf "$RAW/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf"
+          curl -fsSL -o "$DEST/instrument_serif_regular.ttf" "$RAW/instrumentserif/InstrumentSerif-Regular.ttf"
+          for pair in regular:400 medium:500 semibold:600 bold:700; do
+            name=${pair%%:*}; w=${pair##*:}
+            fonttools varLib.instancer /tmp/Geist.ttf wght=$w -o "$DEST/geist_$name.ttf" --update-name-table
+          done
+          for pair in regular:400 medium:500 semibold:600; do
+            name=${pair%%:*}; w=${pair##*:}
+            fonttools varLib.instancer /tmp/Fraunces.ttf SOFT=0 WONK=0 opsz=72 wght=$w -o "$DEST/fraunces_$name.ttf" --update-name-table
+          done
+          ls -la "$DEST"
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ferrous-debug-apk
+          path: ferrous/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,15 @@
+# Dev-only deps for running ferrous_core's test suite in plain CPython
+# (outside Chaquopy/Android). The actual on-device pip installs are
+# declared in app/build.gradle.kts's `chaquopy { pip { ... } }` block —
+# this file is NOT used by the Android build, only by `pytest` locally.
+pytest>=8.0
+numpy>=1.26
+pandas>=2.2
+
+# Not required to run test_engine.py (which mocks nothing and only
+# exercises models/storage/engine), but needed if you want to
+# exercise metadata_source.py / resolver.py locally against the real
+# network before building the full APK.
+spotifyscraper
+ytmusicapi
+pytubefix

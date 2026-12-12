@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the splash background / dark theme base so the adaptive
+         icon's mask crop never shows a jarring color seam against the
+         off-white logo glyphs. -->
+    <color name="ic_launcher_background">#111215</color>
+</resources>
