@@ -209,12 +209,12 @@ private fun ArtistStep(
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Text(
-            text = "Pick a few artists you're into",
+            text = "Choose artists (optional)",
             style = MaterialTheme.typography.headlineMedium,
             fontFamily = FerrousFonts.fraunces,
         )
         Text(
-            text = "We'll use these to get your first recommendations right.",
+            text = "Pick a few if you'd like better first recommendations, or skip this step and start listening.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
