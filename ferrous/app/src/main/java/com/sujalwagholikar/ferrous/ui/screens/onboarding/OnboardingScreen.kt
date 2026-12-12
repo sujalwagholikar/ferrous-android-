@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -221,6 +222,17 @@ private fun ArtistStep(
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
+        } else if (artistsByGenre.values.flatten().distinctBy { it.id }.isEmpty()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Artist suggestions aren't available right now. You can still start listening — your genre choices will be saved.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -253,6 +265,14 @@ private fun ArtistStep(
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
             } else {
                 Text("Start listening")
+            }
+        }
+        if (selectedIds.isEmpty() && !isSaving) {
+            TextButton(
+                onClick = onFinish,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Text("Skip artist selection")
             }
         }
     }
