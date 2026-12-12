@@ -76,7 +76,12 @@ chaquopy {
             install("ytmusicapi")
 
             // --- videoId -> playable googlevideo.com stream URL ---
-            install("pytubefix")
+            // Pinned to 9.5.1: releases 10.0+ depend on nodejs-wheel-binaries,
+            // which must compile native code and cannot build on Chaquopy's
+            // Android toolchain. 9.5.1 has the same YouTube(url, client=...)
+            // API and the WEB_MUSIC / ANDROID_MUSIC / IOS clients that
+            // resolver.py uses, so no code change is needed.
+            install("pytubefix==9.5.1")
 
             // --- recommendation engine ---
             install("numpy")
