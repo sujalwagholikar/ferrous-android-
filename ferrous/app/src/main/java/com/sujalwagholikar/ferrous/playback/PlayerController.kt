@@ -55,7 +55,7 @@ class PlayerController(
     private var controller: MediaController? = null
     private var currentTrack: Track? = null
     private var queue: List<Track> = emptyList()
-    private var recentlyPlayedIds = ArrayDeque<String>(capacity = 20)
+    private var recentlyPlayedIds = ArrayDeque<String>(20)
     private var hasFiredCompleteForCurrentTrack = false
 
     private val _uiState = MutableStateFlow<PlaybackUiState>(PlaybackUiState.Idle)
