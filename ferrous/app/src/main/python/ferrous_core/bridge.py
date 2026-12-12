@@ -297,13 +297,16 @@ def get_onboarding_genre_artists(genre: str, limit: int = 12) -> str:
                 if artist_id in seen_artist_ids:
                     continue
                 seen_artist_ids.add(artist_id)
-                artist = _metadata_source().get_artist(artist_id)
-                image_url = artist.image_url if artist else None
+                # Playlist tracks already contain the artist ID and name.
+                # Avoid an additional network request for every artist: on
+                # mobile connections this serial lookup made onboarding slow
+                # and often left the picker empty. Use a deterministic
+                # monogram avatar when a playlist image is not available.
                 artists_out.append(
                     {
                         "id": artist_id,
                         "name": artist_name,
-                        "image_url": best_artist_image(image_url, artist_name),
+                        "image_url": best_artist_image(None, artist_name),
                     }
                 )
                 if len(artists_out) >= limit:
